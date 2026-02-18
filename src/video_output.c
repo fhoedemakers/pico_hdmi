@@ -448,7 +448,7 @@ void video_output_init(uint16_t width, uint16_t height)
 {
     frame_width = width;
     frame_height = height;
-
+#if 0
     // Configure clk_hstx for the current video mode
     // After set_sys_clock_khz(), clk_hstx needs to be reconfigured
     uint32_t sys_freq = clock_get_hz(clk_sys);
@@ -456,7 +456,7 @@ void video_output_init(uint16_t width, uint16_t height)
     clock_configure_int_divider(clk_hstx,
                                 0, // No glitchless mux
                                 CLOCKS_CLK_HSTX_CTRL_AUXSRC_VALUE_CLK_SYS, sys_freq, MODE_HSTX_CLK_DIV);
-
+#endif
     // Claim DMA channels for HSTX (channels 0 and 1)
     dma_channel_claim(DMACH_PING);
     dma_channel_claim(DMACH_PONG);

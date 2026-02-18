@@ -18,7 +18,9 @@
 #include "pico/stdlib.h"
 
 #include "hardware/clocks.h"
-
+#include "hardware/vreg.h"
+#include "hardware/pll.h"
+#include "hardware/structs/qmi.h"
 #include <math.h>
 #include <string.h>
 
@@ -180,12 +182,37 @@ static void update_box(void)
     box_x = x;
     box_y = y;
 }
-
+const int clock_freq_khz = 378000;
 int main(void)
 {
-    // Set system clock to 126 MHz for HSTX timing
-    set_sys_clock_khz(126000, true);
+    // Set system clock to 378 MHz for HSTX timing
 
+    vreg_disable_voltage_limit();
+    vreg_set_voltage(VREG_VOLTAGE_1_60);
+    if (clock_freq_khz >= 378000) {     
+        qmi_hw->m[0].timing = 0x60007304; 
+    }
+    sleep_ms(100);
+    set_sys_clock_khz(clock_freq_khz, true);
+    sleep_ms(100);
+
+     const uint32_t sys_hz = clock_freq_khz * 1000;
+            const uint32_t target_hstx_hz = 126000000u;
+
+            // Select clk_sys as AUX source and let clock framework set divider.
+    bool  hstx_ok = clock_configure(
+                clk_hstx,
+                0,
+                CLOCKS_CLK_HSTX_CTRL_AUXSRC_VALUE_CLK_SYS,
+                sys_hz,
+                target_hstx_hz);
+
+            // Keep clk_peri in sync with clk_sys
+            clock_configure(clk_peri,
+                            0,
+                            CLOCKS_CLK_PERI_CTRL_AUXSRC_VALUE_CLKSRC_PLL_SYS,
+                            sys_hz,
+                            sys_hz);
     stdio_init_all();
 
     // Initialize LED for heartbeat
@@ -198,7 +225,7 @@ int main(void)
     init_sine_table();
     note_frames_remaining = current_melody[0].duration;
     phase_increment = (uint32_t)(((uint64_t)current_melody[0].freq << 32) / AUDIO_SAMPLE_RATE);
-
+    // video_output_set_dvi_mode(true);
     // Initialize HDMI output
     hstx_di_queue_init();
     video_output_init(FRAME_WIDTH, FRAME_HEIGHT);
